@@ -1,3 +1,5 @@
+<img src="icon/icon.png" width="96" align="right" alt="App icon">
+
 # CC Manager for Mac
 
 A small always-on-top widget for macOS that shows the usage of your Claude Code accounts side by side: one card per profile with the weekly limit, the per-model limit, when they reset, and any free limit resets you still have.
@@ -35,7 +37,9 @@ The card with the orange border is the signed-in profile that was used most rece
     ./build.sh
     open build/CCManager.app
 
-`build.sh` takes an optional output folder. The app has no Dock icon.
+`build.sh` takes an optional output folder, so `./build.sh /Applications` installs it. The app shows no Dock icon while it runs, but you can keep it in the Dock: drag `CCManager.app` there. Clicking it starts the widget, or brings it forward and expands it when it is already running.
+
+The app icon is drawn by `icon/make-icon.swift`; `icon/build-icon.sh` regenerates `icon/AppIcon.icns` from it.
 
 - Drag the widget by pressing anywhere on it. It remembers its place.
 - `–` minimizes it to the pill, the chevron expands it again.

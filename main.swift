@@ -722,6 +722,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         refreshNow()
     }
 
+    // Clicking the app's icon (Dock, Finder, Spotlight) while it runs brings the widget
+    // forward and expands it if it was minimized.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if model.collapsed { model.collapsed = false }
+        panel?.orderFrontRegardless()
+        return false
+    }
+
     @objc func refreshNow() {
         Task { @MainActor in await model.refresh() }
     }
