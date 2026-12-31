@@ -761,6 +761,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             panel.setFrameOrigin(NSPoint(x: v.maxX - s.width - 20, y: v.maxY - s.height - 20))
         }
         panel.setFrameAutosaveName("CCManagerStrip")
+        // The saved frame is that of the full strip, but the window is still the small
+        // "Loading" size here, and AppKit restores only the position, by the top left corner.
+        // fit() grows the window leftwards from its top right corner, so put that corner
+        // where the saved frame had it. Otherwise every launch shifts the widget to the left.
+        if let saved = UserDefaults.standard.string(forKey: "NSWindow Frame CCManagerStrip") {
+            let n = saved.split(separator: " ").prefix(4).compactMap { Double($0) }
+            if n.count == 4 {
+                let size = panel.frame.size
+                panel.setFrameOrigin(NSPoint(x: n[0] + n[2] - size.width, y: n[1] + n[3] - size.height))
+            }
+        }
         fit()
         panel.orderFrontRegardless()
 
