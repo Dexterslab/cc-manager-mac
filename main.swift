@@ -549,18 +549,42 @@ struct CardView: View {
     }
 }
 
-struct ToggleButton: View {
-    @ObservedObject var model: Model
+struct IconButton: View {
+    let symbol: String
+    let help: String
+    let action: () -> Void
 
     var body: some View {
-        Button(action: { model.collapsed.toggle() }) {
-            Image(systemName: model.collapsed ? "chevron.down" : "minus")
+        Button(action: action) {
+            Image(systemName: symbol)
                 .font(.system(size: 9, weight: .bold))
                 .foregroundStyle(Palette.dim)
                 .frame(width: 16, height: 16)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .help(help)
+    }
+}
+
+// Minimize / expand, and under it the X that closes the widget (quits the app).
+// In the pill the two sit side by side, so the pill stays one line high.
+struct ControlButtons: View {
+    @ObservedObject var model: Model
+
+    var body: some View {
+        let layout = model.collapsed
+            ? AnyLayout(HStackLayout(spacing: 0))
+            : AnyLayout(VStackLayout(spacing: 0))
+        layout {
+            IconButton(symbol: model.collapsed ? "chevron.down" : "minus",
+                       help: model.collapsed ? "Expand" : "Minimize") {
+                model.collapsed.toggle()
+            }
+            IconButton(symbol: "xmark", help: "Close CC Manager") {
+                NSApp.terminate(nil)
+            }
+        }
     }
 }
 
@@ -607,7 +631,7 @@ struct WidgetView: View {
             }
             .allowsHitTesting(false)    // clicks on the cards fall through to the drag layer
 
-            ToggleButton(model: model)
+            ControlButtons(model: model)
         }
         .padding(4)
         .fixedSize()
@@ -625,10 +649,39 @@ final class FloatPanel: NSPanel {
 
 // An invisible layer behind the cards: pressing the mouse on it drags the window,
 // a right-click opens the menu (minimize, refresh, quit).
+//
+// The view moves the window itself, from the pointer's position on the screen. It does not
+// use performDrag(with:): that hands the drag to the window server, which can refuse it
+// ("Window move completed without beginning"), and then the widget cannot be moved at all.
 final class DragHandleView: NSView {
+    private var grab: NSPoint?      // where in the window the pointer took hold, from its top right
+
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var mouseDownCanMoveWindow: Bool { false }
-    override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
+
+    override func mouseDown(with event: NSEvent) {
+        guard let frame = window?.frame else { return }
+        let p = NSEvent.mouseLocation
+        // Measured from the top right corner, the one fit() keeps in place, so a resize
+        // in the middle of a drag does not make the window jump.
+        grab = NSPoint(x: frame.maxX - p.x, y: frame.maxY - p.y)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let window, let grab else { return }
+        let p = NSEvent.mouseLocation
+        let size = window.frame.size
+        window.setFrameOrigin(NSPoint(x: p.x + grab.x - size.width, y: p.y + grab.y - size.height))
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard grab != nil else { return }
+        grab = nil
+        if let window, !window.frameAutosaveName.isEmpty {
+            window.saveFrame(usingName: window.frameAutosaveName)
+        }
+    }
+
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = NSMenu()
         let toggle = NSMenuItem(title: "Minimize / expand", action: #selector(AppDelegate.toggleCollapsed), keyEquivalent: "")

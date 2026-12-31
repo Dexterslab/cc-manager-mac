@@ -43,6 +43,7 @@ The app icon is drawn by `icon/make-icon.swift`; `icon/build-icon.sh` regenerate
 
 - Drag the widget by pressing anywhere on it. It remembers its place.
 - `–` minimizes it to the pill, the chevron expands it again.
+- `×`, under the minimize button, closes the widget. Open the app again to bring it back.
 - Right-click for `Minimize / expand`, `Refresh now` and `Quit CC Manager`.
 
 It refreshes every 5 minutes and when the Mac wakes.
